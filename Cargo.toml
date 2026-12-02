@@ -1,0 +1,10 @@
+[package]
+name = "minish"
+version = "0.7.0"
+edition = "2024"
+rust-version = "1.87"
+license = "MIT"
+description = "A tiny command shell with Unix-style pipes"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
