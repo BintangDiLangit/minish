@@ -59,6 +59,63 @@ For each connection, the counts show what Minish wrote to the destination pipe. 
 exit before reading all of it. To include the first 256 bytes per pipe as an escaped,
 in-memory preview, start Minish with `MINISH_PIPE_PREVIEW=1 cargo run`.
 
+### Find where a pipeline lost its output
+
+This pipeline starts with two lines, keeps the one containing `fix`, and
+counts the result.
+
+```text
+minish> printf 'fix\nfeat\n' | grep fix | wc -l
+1
+minish> why
+Pipeline with 3 stages.
+Pipe 1 ("printf" to "grep").
+Bytes written to the pipe: 9. Newlines written: 2.
+Pipe 2 ("grep" to "wc").
+Bytes written to the pipe: 4. Newlines written: 1.
+wc -l counts newline characters in its input.
+Stage 1 program "printf" exited with code 0.
+Stage 2 program "grep" exited with code 0.
+Stage 3 program "wc" exited with code 0.
+```
+
+Change the search to `missing` and inspect the new report.
+
+```text
+minish> printf 'fix\nfeat\n' | grep missing | wc -l
+0
+minish> why
+Pipeline with 3 stages.
+Pipe 1 ("printf" to "grep").
+Bytes written to the pipe: 9. Newlines written: 2.
+Pipe 2 ("grep" to "wc").
+Bytes written to the pipe: 0. Newlines written: 0.
+wc -l counts newline characters in its input.
+Stage 1 program "printf" exited with code 0.
+Stage 2 program "grep" exited with code 1.
+Stage 3 program "wc" exited with code 0.
+```
+
+Two lines were sent to `grep` in both runs. In the second run, `grep`
+found no match and exited with code 1. Pipe 2 carried zero bytes, so
+`wc -l` successfully counted zero lines. To see a match again, use
+`grep fix` or `grep feat`.
+
 Run the smoke tests with `cargo test`.
 
+On macOS and Linux, run these commands to test Ctrl-C in an interactive
+pseudo-terminal. The check requires Python 3.9 or newer and verifies a standalone
+command, a three-stage pipeline, and the prompt that returns afterward.
+
+```sh
+cargo build --locked
+python3 tests/terminal.py target/debug/minish
+```
+
 Licensed under the MIT License.
+
+## Minish OS prototype
+
+The AArch64 prototype boots in QEMU, runs Minish at EL0, and launches the
+bundled `hello` program. The [roadmap](ROADMAP.md#verify-the-el0-minish-shell)
+includes the toolchain, build, and serial smoke test.
